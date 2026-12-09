@@ -1,65 +1,76 @@
 ---
 type: constitution
 title: Pakua — Constitution
-description: Draft written by rsc onboard from the accepted plan; not ratified.
+description: Non-negotiable engineering principles for Guías de Idiomas PWA & Portal Aulas Abiertas San Pedro 2026.
 tags: [sdd, constitution]
-timestamp: 2026-12-09T16:30:32Z
+timestamp: 2026-12-09T16:36:00Z
 topic: sdd
-status: draft
-version: draft
+status: provisional
+version: v1.0.0
 ---
 
-# Pakua — Constitution
+# Pakua — Constitution (`v1.0.0`)
 
-> **borrador — complétalo con la fase `constitution` antes del primer SDD.**
-> Draft: complete it with the `constitution` phase before the first SDD feature. It holds only what
-> onboarding knew; it ratifies no principle. Ratifying it removes `status: draft` and starts at v1.0.0.
+> **Estado:** `provisional` — completada a partir del stack real del repositorio. Confirmá si querés ajustar alguna regla o ratificarla como `ratified`.
 
-## Known facts (from onboarding)
+## Known facts (from onboarding & codebase)
 
-- Goal: Guias de Idiomas PWA y Portal Aulas Abiertas San Pedro 2026 - 50 Aniversario Pa-Kua
-- Project kind: software · software scope: growing
-- How code changes land: straight on the default branch (`--workflow main`).
-- Stack evidence: No stack evidence was detected at install. To be decided in the `constitution` phase.
+- **Goal:** Guías de Idiomas PWA y Portal Aulas Abiertas San Pedro 2026 — 50.º Aniversario Pa-Kua.
+- **Project kind:** software · **Scope:** growing · **Workflow:** straight on `main` (`--workflow main`).
+- **Detected stack:** Frontend estático HTML5 + CSS3 + Vanilla JS (`index.html`, `portugues.html`, `ingles.html`, `aleman.html`, `evento-san-pedro-2026.html`, `js/app.js`, `stats.js`, `sw.js`, `data/phrases_*.json|js`), tests en Python (`pytest` sobre `tests/test_pakua_app.py`), despliegue estático (GitHub Pages).
+
+---
 
 ## 1. Stack canon
 
-No stack evidence was detected at install. To be decided in the `constitution` phase.
+1. **Frontend zero-build y PWA offline-first.** La aplicación pública se mantiene en HTML5, CSS3 y Vanilla JS sin bundlers obligatorios; todo asset estático esencial debe estar declarado en `ASSETS_TO_CACHE` dentro de `sw.js`.
+2. **Backend desacoplado para estado compartido.** Cualquier persistencia compartida bajo alta concurrencia (estadísticas, sugerencias, rate-limiting) debe ejecutarse detrás de un endpoint HTTP/Edge con almacenamiento atómico (ej. Redis), nunca conectando el navegador directo a una base de datos.
 
 ## 2. Quality bar
 
-_Pending — to be completed in the `constitution` phase._
+3. **Suite de tests obligatoria.** Todo cambio en HTML/JS/datos debe pasar `pytest tests/test_pakua_app.py` sin errores antes de cerrarse una tarea.
+4. **Cero errores de consola ni regresiones offline.** Las páginas deben cargar limpiamente tanto por `http(s)://` (con Service Worker) como en modo offline/local sin dependencias externas bloqueantes para las guías de idiomas.
 
 ## 3. Conventions
 
-_Pending — to be completed in the `constitution` phase._
+5. **Separación de datos y lógica.** Las frases y cronogramas viven en `data/` (`phrases_*.json`, `phrases_*.js`, `event_2026.js`) y no se duplican manualmente entre páginas de idiomas.
+6. **Soporte dual de tema y móvil primero.** Toda nueva tarjeta o componente visual en el portal debe incluir estilos para modo claro, `body.dark-mode` y diseño responsivo mobile-first.
 
 ## 4. Branching & shipping
 
-Chosen at install: straight on the default branch. _Pending — to be completed in the `constitution` phase._
+7. **Flujo directo sobre `main` con verificación previa.** Los cambios aterrizan en `main` tras pasar `pytest` y verificación observable.
+8. **Autoría humana en Git.** Los commits y PRs pertenecen al responsable humano configurado en `git`; prohibido agregar `Co-Authored-By` de IA o pies de "generated with".
 
 ## 5. Security & privacy floor
 
-_Pending — to be completed in the `constitution` phase._
+9. **Cero secretos nuevos en el frontend.** Ninguna credencial nueva (Redis, APIs privadas, tokens de escritura) puede exponerse en código cliente; los secretos viven en variables de entorno o en `01-TOOLS/<servicio>/.env` (ignorado por Git).
+10. **Validación y rate-limiting en servidor.** Cuando se migre el backend desde JSONBin.io a Edge API + Redis, la moderación de contenido, traducción y límites por IP deben ejecutarse en el servidor.
 
-## 6. UX / accessibility floor (if there is a UI)
+## 6. UX / accessibility floor
 
-_Pending — to be completed in the `constitution` phase._
+11. **Accesibilidad y claridad móvil.** Todo elemento interactivo debe ser usable con teclado y pantalla táctil, usar atributos `aria-label` / `role` cuando corresponda y mantener contraste legible en modo claro y oscuro.
 
-## 7. Performance budgets (where they matter)
+## 7. Performance budgets
 
-_Pending — to be completed in the `constitution` phase._
+12. **Carga rápida y sin bloqueo de render.** Ninguna llamada externa de telemetría (`stats.js`), geolocalización o conteo de sugerencias puede bloquear la renderización inicial ni la reproducción de audio TTS; toda petición externa debe tener caché local o fallback silencioso.
 
 ## 8. Knowledge & decisions
 
-_Pending — to be completed in the `constitution` phase._
+13. **Registro de decisiones y planes.** Toda decisión arquitectónica o cambio relevante de interfaz/infraestructura se documenta en `02-DOCS/wiki/` y se registra en `02-DOCS/wiki/harness/decisions.md`.
 
-## Definition of Done (the merge bar `verify` runs against)
+---
 
-_Pending — to be completed in the `constitution` phase._
+## Definition of Done (merge bar)
+
+- [ ] `pytest tests/test_pakua_app.py` ejecutado y en verde después del último cambio.
+- [ ] Verificados modo claro, `body.dark-mode` y vista móvil/escritorio en los archivos tocados.
+- [ ] `sw.js` actualizado si se agregaron o renombraron assets cacheados.
+- [ ] Sin secretos nuevos hardcodeados en el frontend.
+- [ ] Decisión o cambio arquitectónico documentado en `02-DOCS/wiki/`.
 
 ## Amendment log (append-only)
 
 | Date | Version | Change | Why |
 |------|---------|--------|-----|
-| 2026-12-09 | draft | Draft generated by `rsc onboard`. | The SDD floor needs a constitution; ratification is the `constitution` phase's. |
+| 2026-12-09 | draft | Draft generated by `rsc onboard`. | Base SDD skeleton. |
+| 2026-12-09 | v1.0.0 | Principios 1–13 y Definition of Done completados (provisional). | Establecer reglas verificables del stack actual y la migración a alta concurrencia. |
