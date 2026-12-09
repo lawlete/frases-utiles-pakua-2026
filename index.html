@@ -1015,23 +1015,83 @@
             let isListVisible = false;
 
             const badgeEl = document.getElementById('sug-badge');
+            const SUG_BADGE_CACHE_KEY = 'pakua_sug_badge_cache';
+            const SUG_COOLDOWN_KEY = 'pakua_sug_cooldown_until';
+            const SUG_TTL_MS = 5 * 60 * 1000;
+            const defaultBtnAddHtml = btnAdd.innerHTML;
+            let cooldownTimerId = null;
 
-            async function checkAndUpdateBadge() {
-                const list = await fetchSugerencias();
-                if (list && list.length > 0) {
-                    badgeEl.textContent = `🔴 ${list.length} nueva${list.length > 1 ? 's' : ''}`;
+            function renderBadgeCount(count) {
+                if (count > 0) {
+                    badgeEl.textContent = `🔴 ${count} nueva${count > 1 ? 's' : ''}`;
                     badgeEl.style.display = 'inline-block';
                 } else {
                     badgeEl.style.display = 'none';
                 }
+            }
+
+            async function checkAndUpdateBadge(forceRefresh = false) {
+                if (!forceRefresh) {
+                    try {
+                        const cached = JSON.parse(sessionStorage.getItem(SUG_BADGE_CACHE_KEY) || 'null');
+                        if (cached && (Date.now() - cached.ts) < SUG_TTL_MS) {
+                            renderBadgeCount(cached.count);
+                            return null;
+                        }
+                    } catch (e) { }
+                }
+                const list = await fetchSugerencias();
+                const count = Array.isArray(list) ? list.length : 0;
+                renderBadgeCount(count);
+                try {
+                    sessionStorage.setItem(SUG_BADGE_CACHE_KEY, JSON.stringify({ count, ts: Date.now() }));
+                } catch (e) { }
                 return list;
             }
 
-            // Inicializar el badge de frases acumuladas al cargar
+            function getCooldownRemainingMs() {
+                try {
+                    const until = Number(localStorage.getItem(SUG_COOLDOWN_KEY) || 0);
+                    return Math.max(0, until - Date.now());
+                } catch (e) {
+                    return 0;
+                }
+            }
+
+            function syncCooldownUI() {
+                const remaining = getCooldownRemainingMs();
+                if (remaining > 0) {
+                    const totalSec = Math.ceil(remaining / 1000);
+                    const min = String(Math.floor(totalSec / 60)).padStart(2, '0');
+                    const sec = String(totalSec % 60).padStart(2, '0');
+                    btnAdd.disabled = true;
+                    btnAdd.style.opacity = '0.7';
+                    btnAdd.innerHTML = `⏳ Esperá ${min}:${sec} para enviar otra frase`;
+                    if (!cooldownTimerId) {
+                        cooldownTimerId = setInterval(syncCooldownUI, 1000);
+                    }
+                } else {
+                    if (cooldownTimerId) {
+                        clearInterval(cooldownTimerId);
+                        cooldownTimerId = null;
+                    }
+                    btnAdd.disabled = false;
+                    btnAdd.style.opacity = '1';
+                    btnAdd.innerHTML = defaultBtnAddHtml;
+                }
+            }
+
+            // Inicializar badge (con caché de 5 min) y estado de cooldown al cargar
             checkAndUpdateBadge();
+            syncCooldownUI();
 
             // a) AGREGAR FRASE
             btnAdd.addEventListener('click', async () => {
+                if (getCooldownRemainingMs() > 0) {
+                    syncCooldownUI();
+                    return;
+                }
+
                 const text = (inputSug.value || '').trim();
 
                 if (!text) {
@@ -1065,17 +1125,21 @@
                 currentList.unshift(newSug);
 
                 const success = await saveSugerencias(currentList);
-                btnAdd.disabled = false;
-                btnAdd.style.opacity = '1';
 
                 if (success) {
                     inputSug.value = '';
+                    try {
+                        localStorage.setItem(SUG_COOLDOWN_KEY, String(Date.now() + SUG_TTL_MS));
+                    } catch (e) { }
+                    syncCooldownUI();
                     alert('¡Frase agregada con éxito! Muchas gracias por tu aporte.');
-                    checkAndUpdateBadge();
+                    checkAndUpdateBadge(true);
                     if (isListVisible) {
                         renderSugerenciasList(currentList);
                     }
                 } else {
+                    btnAdd.disabled = false;
+                    btnAdd.style.opacity = '1';
                     alert('No se pudo guardar la sugerencia en este momento. Por favor reintenta.');
                 }
             });

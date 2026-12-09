@@ -96,8 +96,25 @@ const PakuaStats = (function () {
         }
     }
 
-    // Obtener IP y País silenciosamente
+    // Obtener IP y País silenciosamente (con caché de 24h en localStorage)
     async function fetchGeoLocation() {
+        const GEO_CACHE_KEY = 'pakua_geo_cache_v1';
+        const GEO_TTL_MS = 24 * 60 * 60 * 1000;
+
+        try {
+            const cached = JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || 'null');
+            if (cached && cached.data && (Date.now() - cached.ts) < GEO_TTL_MS) {
+                geoData = cached.data;
+                return;
+            }
+        } catch (e) { }
+
+        const saveGeoCache = (data) => {
+            try {
+                localStorage.setItem(GEO_CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
+            } catch (e) { }
+        };
+
         try {
             const res = await fetch('https://api.country.is', { cache: 'no-store' });
             if (res.ok) {
@@ -106,6 +123,7 @@ const PakuaStats = (function () {
                 geoData.countryCode = data.country || 'XX';
                 geoData.country = getCountryName(data.country);
                 geoData.flag = getCountryFlag(data.country);
+                saveGeoCache(geoData);
                 return;
             }
         } catch (e) { }
@@ -119,6 +137,7 @@ const PakuaStats = (function () {
                 geoData.countryCode = data2.country_code || 'XX';
                 geoData.country = data2.country_name || getCountryName(data2.country_code);
                 geoData.flag = getCountryFlag(data2.country_code);
+                saveGeoCache(geoData);
             }
         } catch (e) { }
     }
@@ -253,7 +272,6 @@ const PakuaStats = (function () {
             stats.logs[0].durationSeconds += seconds;
         }
         saveLocalStats(stats);
-        pushRemoteStats(stats);
     }
 
     // Combinar datos locales con remotos sin duplicar de forma inteligente
