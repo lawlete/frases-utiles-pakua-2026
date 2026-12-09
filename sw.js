@@ -6,7 +6,7 @@
  * ============================================================================
  */
 
-const CACHE_NAME = 'pakua-frases-v2';
+const CACHE_NAME = 'pakua-frases-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
